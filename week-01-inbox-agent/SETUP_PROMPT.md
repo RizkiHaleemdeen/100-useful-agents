@@ -22,7 +22,7 @@ Folder: week-01-inbox-agent
    question. Never answer that question for me.
 7. Ask if I want to connect my own Gmail. If I do, first tell me that my email text will be sent to
    OpenAI. Then walk me through the Google steps in the README, one screen at a time. I will do the
-   sign-in myself.
+   sign-in myself. Remind me to put my own name and job after INBOX_OWNER= in .env before we go on.
 8. After that, run "sort --gmail" and "reply --gmail" only when I say yes. Never run "send" yourself.
 
 Rules: keep .env, credentials.json and token.json on this computer, and never upload them. Don't

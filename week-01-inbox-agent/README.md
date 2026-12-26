@@ -13,6 +13,7 @@ You need Python 3.10.7 or newer and an OpenAI API key.
 1. Open a terminal in this folder.
 2. Install what it needs:
    - Windows: `python -m venv .venv`, then `.venv\Scripts\activate`, then `pip install -r requirements.txt`
+     (if PowerShell blocks `activate`, type `cmd`, press Enter and try again)
    - Mac or Linux: `python3 -m venv .venv`, then `source .venv/bin/activate`, then `pip install -r requirements.txt`
 3. Copy `.env.example`, name the copy `.env`, and paste your OpenAI key into it.
 4. Run it on the test emails:
@@ -31,7 +32,7 @@ In test mode nothing is emailed. "Sent" replies are only saved in the `output` f
 2. In **Google Auth platform**, enter an app name and your email, and choose **External** as the audience.
 3. Under **Audience**, add your own Gmail address as a test user.
 4. Under **Clients**, create a **Desktop app** client. Download the file, name it `credentials.json` and put it in this folder.
-5. Put your name and job in `.env`, after `INBOX_OWNER=`.
+5. Put your own name and job in `.env`, after `INBOX_OWNER=`. If you skip this, your drafts are signed as Sam, the example person.
 6. Run the same commands with `--gmail` at the end. For example, `python inbox_agent.py sort --gmail` labels your newest 20 unread emails.
 
 ## Good to know
