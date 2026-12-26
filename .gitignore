@@ -1,0 +1,11 @@
+# Private files. These must never be uploaded.
+.env
+credentials.json
+token.json
+client_secret*.json
+
+# Your results and local setup
+output/
+output-gmail/
+.venv/
+__pycache__/
