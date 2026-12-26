@@ -321,6 +321,8 @@ def run_auto():
             log(f"Sorted {new} new emails. Saved {len(load('drafts.json', {})) - before} drafts. Cost: about ${sum(SPENT):.4f}.")
         else:
             print("No new email.")
+            if not (OUT / "auto-log.txt").exists():
+                log("Automatic sorting works. No new email yet.")
     except (Exception, SystemExit) as error:
         log(f"Stopped: {error}")
         raise
