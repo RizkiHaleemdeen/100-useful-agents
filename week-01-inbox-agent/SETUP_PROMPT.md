@@ -24,6 +24,12 @@ Folder: week-01-inbox-agent
    OpenAI. Then walk me through the Google steps in the README, one screen at a time. I will do the
    sign-in myself. Remind me to put my own name and job after INBOX_OWNER= in .env before we go on.
 8. After that, run "sort --gmail" and "reply --gmail" only when I say yes. Never run "send" yourself.
+   Tell me I can open the drafts in Gmail, edit them and send them from there. Or I can use "send" in
+   my own terminal, which writes a fresh reply and asks for my yes.
+9. Ask me when the sorting should happen: for every new email, every hour, once a day at a time I
+   pick, or only when I run it. Tell me it runs only while this computer is on, saves drafts but
+   never sends, and needs me to sign in to Google again every 7 days. Then set up my choice with
+   schedule_agent.py, check that output-gmail/last-run.txt appears, and show me how to stop it.
 
 Rules: keep .env, credentials.json and token.json on this computer, and never upload them. Don't
 change the safety rules in the code. If a step fails, explain why in plain words, fix it, and carry on.

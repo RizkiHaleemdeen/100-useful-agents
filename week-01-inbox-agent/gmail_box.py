@@ -24,7 +24,7 @@ LABEL_NAMES = {
 MAX_CHARS = 4000  # long emails are cut, to keep the cost down
 
 
-def connect():
+def connect(ask=True):
     token = HERE / "token.json"
     creds = Credentials.from_authorized_user_file(str(token), SCOPES) if token.exists() else None
     if creds and not creds.valid and creds.refresh_token:
@@ -33,6 +33,8 @@ def connect():
         except RefreshError:  # sign-in expires after 7 days while the Google app is in testing
             creds = None
     if not creds or not creds.valid:
+        if not ask:  # a scheduled run can't sign in for you
+            raise SystemExit("Google needs you to sign in again. Run this once: python inbox_agent.py sort --gmail")
         flow = InstalledAppFlow.from_client_secrets_file(str(HERE / "credentials.json"), SCOPES)
         creds = flow.run_local_server(port=0)
     token.write_text(creds.to_json(), encoding="utf-8")
@@ -62,10 +64,10 @@ def _body(payload):
     return re.sub(r"[ \t]+", " ", text).strip()[:MAX_CHARS]
 
 
-def read_unread(service, limit=20):
-    """The newest unread inbox emails that the agent has not labelled yet."""
+def read_unread(service, limit=20, recent=False):
+    """The newest unread inbox emails that the agent has not labelled yet. recent: last 2 days only."""
     skip = " ".join(f'-label:"{name}"' for name in LABEL_NAMES.values())
-    found = service.users().messages().list(userId="me", q=f"in:inbox is:unread {skip}", maxResults=limit).execute()
+    found = service.users().messages().list(userId="me", q=f"in:inbox is:unread {skip}{' newer_than:2d' if recent else ''}", maxResults=limit).execute()
     emails = {}
     for item in found.get("messages", []):
         message = service.users().messages().get(userId="me", id=item["id"], format="full").execute()

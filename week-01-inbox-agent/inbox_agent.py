@@ -9,6 +9,10 @@ only saved in the output folder. Add --gmail to work on your newest 20 unread Gm
 
     python inbox_agent.py sort --gmail
 
+To let it run on a schedule, use "auto". It sorts new email and saves drafts, and it never sends:
+
+    python inbox_agent.py auto --gmail
+
 To save money it uses a low-cost model, reuses earlier answers when nothing has changed,
 and stops when a run reaches BUDGET.
 """
@@ -38,6 +42,7 @@ OWNER = os.environ.get("INBOX_OWNER", "Sam, a freelance designer")
 NAME = OWNER.split(",")[0]
 MODEL = os.environ.get("INBOX_MODEL", "openai:gpt-6-luna")
 BUDGET = float(os.environ.get("INBOX_BUDGET", "0.05"))  # dollars per run
+DAILY_BUDGET = float(os.environ.get("INBOX_DAILY_BUDGET", "0.10"))  # dollars per day for "auto"
 # Dollars per 1 million tokens (in, out), checked 25 December 2026.
 PRICES = {"openai:gpt-6-luna": (0.10, 0.50), "openai:gpt-6.3-astra": (8.00, 40.00)}
 
@@ -100,7 +105,12 @@ def save(name, data):
     (OUT / name).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def open_inbox(fresh=False):
+def keep(items):
+    """Remember the last 200, so an email sorted earlier can still be answered."""
+    return dict(list(items.items())[-200:])
+
+
+def open_inbox(fresh=False, auto=False):
     """Load the emails. With --gmail, sort fetches new ones and the other steps reuse them."""
     global gmail
     if not GMAIL:
@@ -108,10 +118,10 @@ def open_inbox(fresh=False):
         return
     import gmail_box
 
-    gmail = gmail_box.connect()
-    EMAILS.update(gmail_box.read_unread(gmail) if fresh else load("inbox.json", {}))
+    gmail = gmail_box.connect(ask=not auto)
+    EMAILS.update(gmail_box.read_unread(gmail, recent=auto) if fresh else load("inbox.json", {}))
     if fresh:
-        save("inbox.json", EMAILS)
+        save("inbox.json", keep(load("inbox.json", {}) | EMAILS))
 
 
 def as_text(email):
@@ -121,6 +131,9 @@ def as_text(email):
 # ---------- cost ----------
 class OverBudget(Exception):
     pass
+
+
+SPENT = []  # the cost of each step in this run
 
 
 class Meter:
@@ -145,6 +158,7 @@ class Meter:
 
     def report(self):
         tokens_in, tokens_out = self.tokens()
+        SPENT.append(self.cost())
         print(f"Tokens: {tokens_in} in, {tokens_out} out. Cost: about ${self.cost():.4f}.")
 
 
@@ -210,7 +224,7 @@ def sort_inbox(model=None):
         if keys[i] in cache:
             labels[i] = cache[keys[i]]
     labels = {i: labels[i] for i in EMAILS if i in labels}
-    save("labels.json", labels)
+    save("labels.json", keep(load("labels.json", {}) | labels) if GMAIL else labels)
 
     for i, got in labels.items():
         print(f"{i}  {got['label']:<12} {EMAILS[i]['subject'][:44]:<45} {got['reason'][:90]}")
@@ -246,6 +260,8 @@ def draft_replies(model=None):
     cache, meter = load("cache.json", {}), Meter()
     # Replying to an automatic alert is pointless, so only answer people.
     todo = [i for i, x in labels.items() if x["label"] in ("urgent", "needs_reply") and x.get("from_person", True)]
+    if GMAIL:  # skip emails that already have a draft
+        todo = [i for i in todo if i in EMAILS and i not in load("drafts.json", {})]
     saved, failures = 0, 0
     for i in todo:
         key = cache_key(REPLY_PROMPT, EMAILS[i])
@@ -268,7 +284,7 @@ def draft_replies(model=None):
                 continue
             cache[key] = body.strip()
             save("cache.json", cache)
-        if GMAIL and i not in load("drafts.json", {}):  # don't make the same draft twice
+        if GMAIL:
             import gmail_box
 
             gmail_box.create_draft(gmail, EMAILS[i], cache[key])
@@ -277,6 +293,41 @@ def draft_replies(model=None):
         print(f"\n{i}  {EMAILS[i]['subject']}\n{cache[key]}")
     print(f"\nDrafts saved: {saved} of {len(todo)}. Nothing was sent.")
     meter.report()
+
+
+def log(text):
+    """A scheduled run has no window, so write what happened to a file."""
+    print(text)
+    OUT.mkdir(exist_ok=True)
+    with (OUT / "auto-log.txt").open("a", encoding="utf-8") as file:
+        file.write(f"{datetime.now():%Y-%m-%d %H:%M}  {text}\n")
+
+
+def run_auto():
+    """One scheduled run: sort new email from the last 2 days and save drafts. It never sends."""
+    OUT.mkdir(exist_ok=True)
+    today = f"{datetime.now():%Y-%m-%d}"
+    spent = load("spent.json", {}).get(today, 0)
+    if spent >= DAILY_BUDGET:
+        sys.exit(f"Today's ${DAILY_BUDGET:.2f} limit is used up. It starts again tomorrow.")
+    before = len(load("drafts.json", {}))
+    try:
+        open_inbox(fresh=True, auto=True)
+        new = len(EMAILS)
+        if new:
+            sort_inbox()
+            EMAILS.update(load("inbox.json", {}))
+            draft_replies()
+            log(f"Sorted {new} new emails. Saved {len(load('drafts.json', {})) - before} drafts. Cost: about ${sum(SPENT):.4f}.")
+        else:
+            print("No new email.")
+    except (Exception, SystemExit) as error:
+        log(f"Stopped: {error}")
+        raise
+    finally:
+        if SPENT:
+            save("spent.json", {today: spent + sum(SPENT)})
+        (OUT / "last-run.txt").write_text(f"Last automatic run: {datetime.now():%Y-%m-%d %H:%M}\n", encoding="utf-8")
 
 
 def ask_person(action):
@@ -323,6 +374,10 @@ if __name__ == "__main__":
     elif args == ["reply"]:
         open_inbox()
         draft_replies()
+    elif args == ["auto"]:
+        if not GMAIL:
+            sys.exit("This one works on your own Gmail: python inbox_agent.py auto --gmail")
+        run_auto()
     elif len(args) == 2 and args[0] == "send":
         (OUT / "sent.json").unlink(missing_ok=True)
         open_inbox()

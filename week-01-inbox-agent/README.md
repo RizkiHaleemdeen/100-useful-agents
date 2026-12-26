@@ -35,7 +35,22 @@ In test mode nothing is emailed. "Sent" replies are only saved in the `output` f
 5. Put your own name and job in `.env`, after `INBOX_OWNER=`. If you skip this, your drafts are signed as Sam, the example person.
 6. Run the same commands with `--gmail` at the end. For example, `python inbox_agent.py sort --gmail` labels your newest 20 unread emails.
 
-`reply --gmail` saves drafts in Gmail, which you can edit and send yourself. `send ID --gmail` doesn't use that draft: it writes a fresh reply, shows it to you, and sends it only if you type `yes`. Delete the old draft afterwards.
+`reply --gmail` saves drafts in Gmail. You can open them there, edit them and send them from Gmail itself. `send ID --gmail` doesn't use that draft: it writes a fresh reply, shows it to you, and sends it only if you type `yes`. Delete the old draft afterwards.
+
+## Let it run by itself
+
+Choose when it should sort your Gmail. It sorts new email and saves drafts. It never sends.
+
+```
+python schedule_agent.py new
+python schedule_agent.py hour
+python schedule_agent.py day 08:00
+python schedule_agent.py off
+```
+
+`new` checks for new email every 5 minutes, and `off` stops it. It uses your computer's own scheduler, so it runs only while the computer is on and awake. It looks at unread email from the last 2 days and stops at about 10 cents a day (change this with `INBOX_DAILY_BUDGET` in `.env`). To see what it did, open `output-gmail/auto-log.txt`.
+
+Google signs you out every 7 days while your app is in testing. When that happens, run `python inbox_agent.py sort --gmail` once and sign in. On a Mac, keep the folder out of Desktop, Documents and Downloads, or macOS may block it.
 
 ## Good to know
 
@@ -51,5 +66,6 @@ In test mode nothing is emailed. "Sent" replies are only saved in the `output` f
 | --- | --- |
 | `inbox_agent.py` | The agent: sort, reply, send |
 | `gmail_box.py` | The Gmail connection |
+| `schedule_agent.py` | Chooses when it runs by itself |
 | `emails.json` | 50 made-up emails, including one trap |
 | `answers.json` | The label we expect for each one |
