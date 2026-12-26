@@ -35,6 +35,8 @@ In test mode nothing is emailed. "Sent" replies are only saved in the `output` f
 5. Put your own name and job in `.env`, after `INBOX_OWNER=`. If you skip this, your drafts are signed as Sam, the example person.
 6. Run the same commands with `--gmail` at the end. For example, `python inbox_agent.py sort --gmail` labels your newest 20 unread emails.
 
+`reply --gmail` saves drafts in Gmail, which you can edit and send yourself. `send ID --gmail` doesn't use that draft: it writes a fresh reply, shows it to you, and sends it only if you type `yes`. Delete the old draft afterwards.
+
 ## Good to know
 
 - It has no delete function, and it sends only after you type `yes`.
