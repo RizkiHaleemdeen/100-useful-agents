@@ -67,5 +67,6 @@ Google signs you out every 7 days while your app is in testing. When that happen
 | `inbox_agent.py` | The agent: sort, reply, send |
 | `gmail_box.py` | The Gmail connection |
 | `schedule_agent.py` | Chooses when it runs by itself |
+| `setup-guide.pdf` | The full step by step guide, with pictures |
 | `emails.json` | 50 made-up emails, including one trap |
 | `answers.json` | The label we expect for each one |
