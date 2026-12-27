@@ -9,3 +9,9 @@ output/
 output-gmail/
 .venv/
 __pycache__/
+output-mine/
+my/*
+!my/README.txt
+!my/jobs/
+my/jobs/*
+!my/jobs/.gitkeep

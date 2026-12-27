@@ -1,0 +1,6 @@
+langchain>=1.4
+langchain-openai
+python-dotenv
+python-docx
+pypdf
+requests
