@@ -68,3 +68,4 @@ From 75 it says apply, from 50 maybe, and below that skip. A job that breaks one
 | `cv_files.py` | Reads your CV and writes the Word files |
 | `example` | The made-up person, 24 jobs and the answers we expect |
 | `my` | Your own CV, wishes and ads |
+| `setup-guide.pdf` | The full step by step guide, with pictures |
